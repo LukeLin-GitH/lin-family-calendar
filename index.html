@@ -433,7 +433,7 @@
         // 0. 雲端資料庫與驗證初始化 (Firebase)
         // ==========================================
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
@@ -501,22 +501,23 @@
 
                 // 監聽登入狀態變化
                 onAuthStateChanged(auth, async (user) => {
-                    if (user) {
+                    if (user && user.providerData.some(p => p.providerId === 'google.com')) {
                         currentAuthUser = user;
-                        isGoogleSignedIn = user.providerData.some(p => p.providerId === 'google.com');
+                        isGoogleSignedIn = true;
                         isCloudReady = true;
-                        updateSyncBadge('connected', isGoogleSignedIn ? 'Google 同步中' : '雲端同步中');
+                        updateSyncBadge('connected', 'Google 同步中');
                         updateGoogleAuthUI();
                         startCloudListeners();
                     } else {
-                        // 若未登入，先嘗試環境 Token 或匿名登入以維持基本檢視
+                        // 取消匿名登入：未以 Google 登入時不連線雲端監聽
+                        currentAuthUser = null;
                         isGoogleSignedIn = false;
+                        isCloudReady = false;
+                        if (unsubscribeMembers) { unsubscribeMembers(); unsubscribeMembers = null; }
+                        if (unsubscribeEvents) { unsubscribeEvents(); unsubscribeEvents = null; }
+                        updateSyncBadge('offline', '請使用 Google 登入');
                         updateGoogleAuthUI();
-                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                            await signInWithCustomToken(auth, __initial_auth_token);
-                        } else {
-                            await signInAnonymously(auth);
-                        }
+                        renderAll();
                     }
                 });
             } catch (err) {
