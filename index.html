@@ -81,6 +81,17 @@
 
             <!-- 右側功能區：角色切換（權限模擬）與操作按鈕 -->
             <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Google 登入 / 登出按鈕 -->
+                <button id="btnGoogleAuth" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 transition-colors shadow-sm" title="使用 Google 帳號登入">
+                    <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24">
+                        <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                        <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                        <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+                    </svg>
+                    <span id="googleAuthLabel" class="hidden sm:inline">Google 登入</span>
+                </button>
+
                 <!-- 目前使用者與角色切換 -->
                 <div class="relative flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
                     <div class="flex items-center gap-2 px-2 py-1">
@@ -422,23 +433,46 @@
         // 0. 雲端資料庫與驗證初始化 (Firebase)
         // ==========================================
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
         const firebaseConfig = {
-  apiKey: "AIzaSyBX3BRIgb78uok2oyCldZ9WnR_wSa41Lqo",
-  authDomain: "lin-family-calendar.firebaseapp.com",
-  projectId: "lin-family-calendar",
-  storageBucket: "lin-family-calendar.firebasestorage.app",
-  messagingSenderId: "719510320019",
-  appId: "1:719510320019:web:9810a3ec4aee361759ae66"
-};
+            apiKey: "AIzaSyBX3BRIgb78uok2oyCldZ9WnR_wSa41Lqo",
+            authDomain: "lin-family-calendar.firebaseapp.com",
+            projectId: "lin-family-calendar",
+            storageBucket: "lin-family-calendar.firebasestorage.app",
+            messagingSenderId: "719510320019",
+            appId: "1:719510320019:web:9810a3ec4aee361759ae66"
+        };
 
         let db = null;
         let auth = null;
+        let googleProvider = null;
         let currentAuthUser = null;
+        let isGoogleSignedIn = false;
         let isCloudReady = false;
+        let unsubscribeMembers = null;
+        let unsubscribeEvents = null;
+
+        function updateGoogleAuthUI() {
+            const label = document.getElementById('googleAuthLabel');
+            const btn = document.getElementById('btnGoogleAuth');
+            const switcher = document.getElementById('userSwitcher');
+            if (!label || !btn) return;
+
+            if (isGoogleSignedIn && currentAuthUser) {
+                label.textContent = '登出';
+                btn.title = `已登入：${currentAuthUser.email || currentAuthUser.displayName}`;
+                btn.classList.add('border-emerald-200', 'bg-emerald-50', 'text-emerald-700');
+                if (switcher) switcher.disabled = true; // Google 登入後鎖定身分，避免隨意切換成他人
+            } else {
+                label.textContent = 'Google 登入';
+                btn.title = '使用 Google 帳號登入';
+                btn.classList.remove('border-emerald-200', 'bg-emerald-50', 'text-emerald-700');
+                if (switcher) switcher.disabled = false;
+            }
+        }
 
         function updateSyncBadge(status, text) {
             const badge = document.getElementById('syncStatusBadge');
@@ -463,18 +497,28 @@
                 const app = initializeApp(firebaseConfig);
                 db = getFirestore(app);
                 auth = getAuth(app);
+                googleProvider = new GoogleAuthProvider();
 
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    currentAuthUser = cred.user;
-                } else {
-                    const cred = await signInAnonymously(auth);
-                    currentAuthUser = cred.user;
-                }
-
-                isCloudReady = true;
-                updateSyncBadge('connected', '雲端同步中');
-                startCloudListeners();
+                // 監聽登入狀態變化
+                onAuthStateChanged(auth, async (user) => {
+                    if (user) {
+                        currentAuthUser = user;
+                        isGoogleSignedIn = user.providerData.some(p => p.providerId === 'google.com');
+                        isCloudReady = true;
+                        updateSyncBadge('connected', isGoogleSignedIn ? 'Google 同步中' : '雲端同步中');
+                        updateGoogleAuthUI();
+                        startCloudListeners();
+                    } else {
+                        // 若未登入，先嘗試環境 Token 或匿名登入以維持基本檢視
+                        isGoogleSignedIn = false;
+                        updateGoogleAuthUI();
+                        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                            await signInWithCustomToken(auth, __initial_auth_token);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    }
+                });
             } catch (err) {
                 console.error('雲端初始化失敗:', err);
                 updateSyncBadge('offline', '連線失敗');
@@ -482,14 +526,60 @@
             }
         }
 
+        async function handleGoogleAuthClick() {
+            if (!auth || !googleProvider) {
+                showToast('請先完成 Firebase 雲端設定後再使用 Google 登入', 'warning');
+                return;
+            }
+            try {
+                if (isGoogleSignedIn) {
+                    await signOut(auth);
+                    showToast('已登出 Google 帳號', 'info');
+                } else {
+                    await signInWithPopup(auth, googleProvider);
+                    showToast('Google 帳號登入成功！', 'success');
+                }
+            } catch (err) {
+                console.error('Google 登入/登出失敗:', err);
+                showToast('Google 登入取消或失敗，請確認已在 Firebase 開啟 Google 登入', 'error');
+            }
+        }
+
+        function bindGoogleMemberIfNeeded() {
+            if (!isGoogleSignedIn || !currentAuthUser) return;
+            const existing = state.members.find(m => m.id === currentAuthUser.uid || (currentAuthUser.email && m.email === currentAuthUser.email));
+            if (existing) {
+                state.currentUserId = existing.id;
+            } else {
+                // 首次使用 Google 登入的成員：若目前只有預設假資料或尚無成員，可設為 admin，否則設為 member
+                const isFirstRealMember = !state.members.some(m => m.email);
+                const newMember = {
+                    id: currentAuthUser.uid,
+                    name: currentAuthUser.displayName || (currentAuthUser.email ? currentAuthUser.email.split('@')[0] : '新成員'),
+                    email: currentAuthUser.email || '',
+                    role: isFirstRealMember ? 'admin' : 'member',
+                    color: '#0ea5e9',
+                    short: (currentAuthUser.displayName || currentAuthUser.email || '新').slice(0, 1)
+                };
+                state.members.push(newMember);
+                state.selectedMemberIds.add(newMember.id);
+                state.currentUserId = newMember.id;
+                saveMemberToCloud(newMember);
+                showToast(`歡迎加入！已為您建立「${ROLE_INFO[newMember.role].label}」身分`, 'success');
+            }
+        }
+
         function startCloudListeners() {
             if (!db || !currentAuthUser) return;
+
+            if (unsubscribeMembers) unsubscribeMembers();
+            if (unsubscribeEvents) unsubscribeEvents();
 
             const membersCol = collection(db, 'artifacts', appId, 'public', 'data', 'family_members');
             const eventsCol = collection(db, 'artifacts', appId, 'public', 'data', 'family_events');
 
             // 監聽家庭成員變化
-            onSnapshot(membersCol, (snapshot) => {
+            unsubscribeMembers = onSnapshot(membersCol, (snapshot) => {
                 if (snapshot.empty) {
                     // 首次使用：將預設成員寫入雲端
                     state.members.forEach(m => saveMemberToCloud(m));
@@ -500,6 +590,7 @@
                     cloudMembers.push({ id: docSnap.id, ...docSnap.data() });
                 });
                 state.members = cloudMembers;
+                bindGoogleMemberIfNeeded();
                 if (!state.members.find(m => m.id === state.currentUserId) && state.members.length > 0) {
                     state.currentUserId = state.members[0].id;
                 }
@@ -512,7 +603,7 @@
             });
 
             // 監聽行程變化
-            onSnapshot(eventsCol, (snapshot) => {
+            unsubscribeEvents = onSnapshot(eventsCol, (snapshot) => {
                 if (snapshot.empty) {
                     // 首次使用：將範例行程寫入雲端
                     state.events.forEach(ev => saveEventToCloud(ev));
@@ -535,6 +626,7 @@
                 const ref = doc(db, 'artifacts', appId, 'public', 'data', 'family_members', member.id);
                 await setDoc(ref, {
                     name: member.name,
+                    email: member.email || '',
                     role: member.role,
                     color: member.color,
                     short: member.short || member.name.slice(0, 1)
@@ -1387,6 +1479,8 @@
         // ==========================================
         // 6. 事件綁定與初始化
         // ==========================================
+        document.getElementById('btnGoogleAuth').addEventListener('click', handleGoogleAuthClick);
+
         document.getElementById('userSwitcher').addEventListener('change', (e) => {
             state.currentUserId = e.target.value;
             renderAll();
