@@ -426,7 +426,14 @@
         import { getFirestore, doc, setDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const firebaseConfig = {
+  apiKey: "AIzaSyBX3BRIgb78uok2oyCldZ9WnR_wSa41Lqo",
+  authDomain: "lin-family-calendar.firebaseapp.com",
+  projectId: "lin-family-calendar",
+  storageBucket: "lin-family-calendar.firebasestorage.app",
+  messagingSenderId: "719510320019",
+  appId: "1:719510320019:web:9810a3ec4aee361759ae66"
+};
 
         let db = null;
         let auth = null;
