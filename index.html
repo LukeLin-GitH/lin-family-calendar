@@ -4,6 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>林刀A郎家庭行事曆</title>
+    <!-- PWA 與手機桌面捷徑設定 -->
+    <meta name="theme-color" content="#0284c7">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="林刀A郎行事曆">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230284c7'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='180' height='180' rx='40' fill='url(%23g)'/%3E%3Crect x='34' y='45' width='112' height='101' rx='16' fill='%23ffffff'/%3E%3Crect x='34' y='45' width='112' height='34' rx='16' fill='%23e0f2fe'/%3E%3Crect x='56' y='28' width='12' height='28' rx='6' fill='%23ffffff'/%3E%3Crect x='112' y='28' width='12' height='28' rx='6' fill='%23ffffff'/%3E%3Cpath d='M90 126l-3.6-3.4C73.4 111.4 64.7 103.5 64.7 94c0-7.8 6.2-13.8 13.8-13.8 4.5 0 8.7 2 11.5 5.3 2.8-3.3 7-5.3 11.5-5.3 7.6 0 13.8 6 13.8 13.8 0 9.5-8.7 17.4-21.7 29.2L90 126z' fill='%23f43f5e'/%3E%3C/svg%3E">
+    <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22%E6%9E%97%E5%88%80A%E9%83%8E%E5%AE%B6%E5%BA%AD%E8%A1%8C%E4%BA%8B%E6%9B%86%22%2C%22short_name%22%3A%22%E6%9E%97%E5%88%80A%E9%83%8E%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23f8fafc%22%2C%22theme_color%22%3A%22%230284c7%22%7D">
     <!-- 網頁 Favicon (內嵌 SVG 漸層愛心行事曆圖示) -->
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%230284c7'/%3E%3Cstop offset='100%25' stop-color='%234f46e5'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Crect x='12' y='16' width='40' height='36' rx='6' fill='%23ffffff'/%3E%3Crect x='12' y='16' width='40' height='12' rx='6' fill='%23e0f2fe'/%3E%3Crect x='20' y='10' width='4' height='10' rx='2' fill='%23ffffff'/%3E%3Crect x='40' y='10' width='4' height='10' rx='2' fill='%23ffffff'/%3E%3Cpath d='M32 45.5l-1.3-1.2C26.1 40.1 23 37.3 23 33.9 23 31.1 25.2 29 27.9 29c1.6 0 3.1.7 4.1 1.9 1-1.2 2.5-1.9 4.1-1.9 2.7 0 4.9 2.1 4.9 4.9 0 3.4-3.1 6.2-7.7 10.4L32 45.5z' fill='%23f43f5e'/%3E%3C/svg%3E">
     <!-- Tailwind CSS -->
@@ -48,10 +55,18 @@
             <p class="mt-4 text-[11px] text-amber-700 bg-amber-50 border border-amber-200/70 rounded-xl px-3 py-2 leading-relaxed">
                 📱 手機小提醒：若您是透過 <strong>LINE</strong> 點開連結，請先點右下角以 <strong>Safari / Chrome</strong> 開啟再登入，避免驗證失敗。
             </p>
-            <div id="inAppBrowserBanner" class="hidden mt-3 text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-left leading-relaxed">
-                <strong>偵測到您使用內建瀏覽器（LINE / FB / IG）</strong><br>
-                為避免 Google 登入失敗，請點擊畫面右上/右下角選單，選擇「<strong>以預設瀏覽器開啟（Safari / Chrome）</strong>」。
+            <div id="inAppBrowserBanner" class="hidden mt-3 text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2.5 text-left leading-relaxed space-y-2">
+                <div>
+                    <strong>⚠️ 偵測到您使用內建瀏覽器（LINE / FB / IG）</strong><br>
+                    為避免 Google 登入失敗，請點擊畫面右上/右下角選單，選擇「<strong>以預設瀏覽器開啟（Safari / Chrome）</strong>」。
+                </div>
+                <button id="btnCopyUrlForBrowser" type="button" class="w-full py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs transition-colors">
+                    一鍵複製網址，改用 Safari / Chrome 開啟
+                </button>
             </div>
+            <p class="mt-3 text-[11px] text-slate-400">
+                💡 小撇步：用手機瀏覽器開啟後，點「分享」→「<strong>加入主畫面</strong>」，就能像 App 一樣打開！
+            </p>
         </div>
     </div>
 
@@ -1054,6 +1069,19 @@
         document.getElementById('btnGoogleAuthGate').addEventListener('click', handleGoogleAuthClick);
         document.getElementById('btnGoogleAuth').addEventListener('click', handleGoogleAuthClick);
         document.getElementById('btnUnauthorizedSignOut').addEventListener('click', handleGoogleAuthClick);
+
+        const btnCopyUrlForBrowser = document.getElementById('btnCopyUrlForBrowser');
+        if (btnCopyUrlForBrowser) {
+            btnCopyUrlForBrowser.addEventListener('click', () => {
+                const ta = document.createElement('textarea');
+                ta.value = window.location.href;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast('已複製網址！請開啟 Safari 或 Chrome 貼上', 'success');
+            });
+        }
 
         document.getElementById('btnPrevMonth').addEventListener('click', () => { state.currentDate.setMonth(state.currentDate.getMonth() - 1); renderAll(); });
         document.getElementById('btnNextMonth').addEventListener('click', () => { state.currentDate.setMonth(state.currentDate.getMonth() + 1); renderAll(); });
