@@ -411,6 +411,53 @@
         </div>
     </div>
 
+    <!-- Excel / Word 匯入視窗 -->
+    <div id="importModal" class="fixed inset-0 z-40 hidden bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl border border-slate-200 max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden animate-fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="file-up" class="w-5 h-5 text-emerald-600"></i> 匯入 Excel / Word 行程
+                </h3>
+                <button type="button" data-close-modal="importModal" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-4">
+                <div class="flex items-center justify-between gap-3 bg-emerald-50 border border-emerald-200 rounded-2xl p-3.5">
+                    <div class="text-xs text-emerald-800 leading-relaxed">
+                        支援 <strong>.xlsx / .xls / .csv</strong> 或 <strong>.docx / .txt</strong><br>
+                        Word/文字檔格式範例：<code>2026-12-31 全家跨年聚餐</code>
+                    </div>
+                    <button id="btnDownloadTemplate" type="button" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white text-emerald-700 border border-emerald-300 hover:bg-emerald-100 transition-colors">
+                        下載範本
+                    </button>
+                </div>
+
+                <label class="block border-2 border-dashed border-slate-300 hover:border-emerald-400 rounded-2xl p-6 text-center cursor-pointer transition-colors">
+                    <input id="importFileInput" type="file" accept=".xlsx,.xls,.csv,.docx,.doc,.txt" class="hidden">
+                    <i data-lucide="upload-cloud" class="w-8 h-8 text-slate-400 mx-auto mb-2"></i>
+                    <div class="text-sm font-semibold text-slate-700">點擊選擇要匯入的檔案</div>
+                    <div class="text-xs text-slate-400 mt-1">解析完成後可先預覽，確認無誤再批次匯入</div>
+                </label>
+
+                <div id="importPreviewBox" class="hidden space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700">預覽解析結果</span>
+                        <span id="importCountBadge" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">0 筆</span>
+                    </div>
+                    <div id="importPreviewList" class="max-h-48 overflow-y-auto divide-y divide-slate-100 border border-slate-200 rounded-xl text-xs text-slate-700"></div>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" data-close-modal="importModal" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition-colors">取消</button>
+                    <button id="btnConfirmImport" type="button" disabled class="px-5 py-2 rounded-xl text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors">
+                        確認匯入
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast 提示訊息 -->
     <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
